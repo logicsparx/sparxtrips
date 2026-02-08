@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Trip Planner – Home</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(135deg, #74ebd5, #acb6e5);
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    background: #fff;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 2.2em;
+    color: #2e7d32;
+}
+
+.card {
+    background: #f5f5f5;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.card button {
+    background: #4CAF50;
+    color: #fff;
+    padding: 12px 25px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.card button:hover {
+    background: #45a049;
+}
+
+h2 {
+    color: #333;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 5px;
+}
+
+#list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.trip {
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    transition: 0.2s;
+}
+
+.trip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+}
+
+.trip-info b {
+    font-size: 1.1em;
+    color: #2e7d32;
+}
+
+.trip-info p {
+    margin: 3px 0;
+    font-size: 0.95em;
+    color: #555;
+}
+
+.trip button {
+    background: #4CAF50;
+    color: #fff;
+    padding: 6px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    margin-left: 5px;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.trip button:hover {
+    background: #45a049;
+}
+
+/* Delete button style */
+.trip .delete-btn {
+    background: #e53935;
+}
+
+.trip .delete-btn:hover {
+    background: #c62828;
+}
+
+@media (max-width: 600px) {
+    .trip {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .trip-buttons {
+        margin-top: 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🧭 Trip Planner</h1>
+
+<div class="card">
+<button onclick="createTrip()">➕ Create New Trip</button>
+</div>
+
+<h2>Previous Trips</h2>
+<div id="list"></div>
+
+</div>
+
+<script>
+let trips = JSON.parse(localStorage.getItem("trips")||"[]");
+
+function createTrip(){
+    localStorage.removeItem("currentTripIndex");
+    location.href="trip.html";
+}
+
+function loadTrips(){
+    const listEl = document.getElementById('list');
+    listEl.innerHTML = trips.length ? "" : "<p style='color:#555;font-style:italic;'>No trips saved yet.</p>";
+
+    trips.forEach((t,i)=>{
+        listEl.innerHTML += `
+        <div class="trip">
+            <div class="trip-info">
+                <b>${t.tripName}</b>
+                <p>${t.destination}</p>
+                <p>${t.start} → ${t.end}</p>
+            </div>
+            <div class="trip-buttons">
+                <button onclick="openTrip(${i})">Open</button>
+                <button onclick="printTrip(${i})">📄 PDF</button>
+                <button class="delete-btn" onclick="deleteTrip(${i})">🗑 Delete</button>
+            </div>
+        </div>`;
+    });
+}
+
+function openTrip(i){
+    localStorage.setItem("currentTripIndex",i);
+    location.href="trip.html";
+}
+
+function printTrip(i){
+    localStorage.setItem("currentTripIndex",i);
+    location.href="trip.html#print";
+}
+
+function deleteTrip(i){
+    if(confirm(`Are you sure you want to delete the trip "${trips[i].tripName}"? This cannot be undone.`)){
+        trips.splice(i,1);
+        localStorage.setItem("trips", JSON.stringify(trips));
+        loadTrips(); // refresh the list
+    }
+}
+
+loadTrips();
+</script>
+
+</body>
+</html>

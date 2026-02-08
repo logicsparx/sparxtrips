@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trip Planner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+font-family:Arial,sans-serif;
+background:linear-gradient(135deg,#74ebd5,#acb6e5);
+margin:0;padding:20px
+}
+.container{
+max-width:950px;margin:auto;background:#fff;
+padding:25px;border-radius:12px;
+box-shadow:0 10px 25px rgba(0,0,0,.15)
+}
+h1{text-align:center}
+.section-title{
+font-size:22px;font-weight:bold;
+margin-top:30px;border-bottom:2px solid #eee;padding-bottom:5px
+}
+label{font-weight:bold;margin-top:10px;display:block}
+input,textarea,select,button{
+width:100%;padding:10px;margin-top:6px;
+border-radius:6px;border:1px solid #ccc
+}
+.row{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:15px
+}
+button{
+background:#4CAF50;color:#fff;
+border:none;font-size:16px;cursor:pointer
+}
+
+/* Timeline */
+.timeline-item{display:flex;gap:15px;margin-top:20px}
+.timeline-line{width:4px;background:#4CAF50;border-radius:2px}
+.timeline-content{
+background:#f9f9f9;padding:12px;
+border-radius:8px;width:100%
+}
+.day-total{
+font-weight:bold;margin:10px 0 20px;color:#2e7d32
+}
+
+/* Photos */
+.photo-group{
+margin-top:10px;
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+gap:10px
+}
+.photo-group img{
+width:100%;border-radius:6px;
+page-break-inside:avoid
+}
+
+/* Print */
+@media print{
+body *{visibility:hidden}
+#printArea,#printArea *{visibility:visible}
+#printArea{position:absolute;left:0;top:0;width:100%}
+input,textarea,select,button{display:none}
+label{display:none}
+body{background:#fff}
+}
+
+.print-only{display:none;font-weight:bold;margin:6px 0}
+@media print{.print-only{display:block}}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🧭 Trip Planner</h1>
+
+<div id="printArea">
+
+<div class="section-title">Trip Details</div>
+
+<label>Trip Name</label>
+<input id="tripName">
+<div class="print-only" id="p_tripName"></div>
+
+<label>Destination</label>
+<input id="destination">
+<div class="print-only" id="p_destination"></div>
+
+<div class="row">
+<div>
+<label>Start Date</label>
+<input type="date" id="tripStart" onchange="calcDays()">
+<div class="print-only" id="p_start"></div>
+</div>
+<div>
+<label>End Date</label>
+<input type="date" id="tripEnd" onchange="calcDays()">
+<div class="print-only" id="p_end"></div>
+</div>
+</div>
+
+<p><b>Total Days:</b> <span id="totalDays">0</span></p>
+
+<div class="section-title">Budget Planner</div>
+
+<div class="row">
+<input type="number" placeholder="Travel" class="budget" oninput="calcBudget()">
+<input type="number" placeholder="Hotel" class="budget" oninput="calcBudget()">
+<input type="number" placeholder="Food" class="budget" oninput="calcBudget()">
+<input type="number" placeholder="Local Transport" class="budget" oninput="calcBudget()">
+</div>
+
+<div class="row">
+<input type="number" placeholder="Misc" class="budget" oninput="calcBudget()">
+</div>
+
+<p><b>Total Budget: ₹ <span id="totalBudget">0</span></b></p>
+
+<hr>
+
+<div class="section-title">Day-wise Itinerary</div>
+
+<div class="row">
+<input type="date" id="date">
+<input type="time" id="startTime">
+<input type="date" id="endDate">
+<input type="time" id="endTime">
+<input id="place" placeholder="Place / Activity">
+<input type="number" id="expense" placeholder="Expense ₹">
+</div>
+
+<select id="mode">
+<option value="">Travel Mode</option>
+<option>🚶 Walking</option>
+<option>🚌 Bus</option>
+<option>🚆 Train</option>
+<option>🚕 Auto</option>
+<option>🏍 Bike</option>
+<option>🛵 Scooter</option>
+<option>🚲 Cycle</option>
+<option>✈️ Airplane</option>
+<option>🚢 Cruise</option>
+</select>
+
+<textarea id="desc" rows="3" placeholder="Description (Enter = new line)"></textarea>
+<input type="file" id="photos" multiple accept="image/*">
+
+<button onclick="addEntry()">Add / Update Entry</button>
+
+<div id="timeline"></div>
+</div>
+
+<button onclick="preparePrint()">📄 Export PDF</button>
+<button onclick="saveTrip()">💾 Save Trip</button>
+<button onclick="exitTrip()">❌ Exit</button>
+
+</div>
+
+<script>
+/* ------------------------
+   GLOBAL VARIABLES
+------------------------ */
+let itineraryData = []; // stores all trip entries
+let trips = JSON.parse(localStorage.getItem("trips") || "[]");
+
+/* ------------------------
+   CALCULATE TOTAL DAYS
+------------------------ */
+function calcDays() {
+    if (tripStart.value && tripEnd.value) {
+        const d1 = new Date(tripStart.value);
+        const d2 = new Date(tripEnd.value);
+        // Reset time to avoid timezone issues
+        d1.setHours(0,0,0,0);
+        d2.setHours(0,0,0,0);
+        const total = Math.floor((d2 - d1) / 86400000) + 1;
+        totalDays.innerText = total > 0 ? total : 0;
+    } else {
+        totalDays.innerText = 0;
+    }
+}
+
+/* ------------------------
+   CALCULATE BUDGET
+------------------------ */
+function calcBudget() {
+    let sum = 0;
+    document.querySelectorAll(".budget").forEach(b => sum += +b.value || 0);
+    totalBudget.innerText = sum.toLocaleString("en-IN");
+}
+
+/* ------------------------
+   ADD ITINERARY ENTRY
+------------------------ */
+function addEntry() {
+    if (!date.value || !startTime.value || !endTime.value || !place.value) {
+        alert("Please fill Date, Start Time, End Time, and Place.");
+        return;
+    }
+
+    const files = [...photos.files];
+    let imgs = [], count = 0;
+
+    if (!files.length) finish([]);
+    
+    files.forEach(f => {
+        const reader = new FileReader();
+        reader.onload = e => {
+            imgs.push(e.target.result);
+            if (++count === files.length) finish(imgs);
+        };
+        reader.readAsDataURL(f);
+    });
+
+    function finish(imgs) {
+        itineraryData.push({
+            date: date.value,
+            start: startTime.value,
+            end: endTime.value,
+            endDate: endDate.value || date.value,
+            place: place.value,
+            mode: mode.value || "-",
+            desc: desc.value || "",
+            expense: +expense.value || 0,
+            photos: imgs
+        });
+        clearEntryFields();
+        renderTimeline();
+    }
+}
+
+/* ------------------------
+   CLEAR ENTRY FIELDS
+------------------------ */
+function clearEntryFields() {
+    date.value = startTime.value = endTime.value = endDate.value = "";
+    place.value = mode.value = desc.value = expense.value = "";
+    photos.value = "";
+}
+
+/* ------------------------
+   RENDER TIMELINE
+------------------------ */
+function renderTimeline() {
+    timeline.innerHTML = "";
+    let lastDate = "", dayCount = 0, dayTotal = 0;
+
+    itineraryData.forEach((e, i) => {
+        if (e.date !== lastDate) {
+            if (dayCount) timeline.innerHTML += `<div class="day-total">Day ${dayCount} Total: ₹ ${dayTotal.toLocaleString("en-IN")}</div>`;
+            dayCount++;
+            lastDate = e.date;
+            dayTotal = 0;
+            timeline.innerHTML += `<h3>Day ${dayCount} — ${new Date(e.date).toDateString()}</h3>`;
+        }
+        dayTotal += e.expense;
+        timeline.innerHTML += `
+        <div class="timeline-item">
+            <div class="timeline-line"></div>
+            <div class="timeline-content">
+                <b>⏰ ${e.start} (${e.date}) → ${e.end} (${e.endDate})</b><br>
+                📍 ${e.place}<br>
+                🚌 ${e.mode}<br>
+                📝 ${e.desc.replace(/\n/g,"<br>")}<br>
+                💰 ₹ ${e.expense.toLocaleString("en-IN")}
+                ${e.photos.length ? `<div class="photo-group">${e.photos.map(p=>`<img src="${p}">`).join("")}</div>` : ""}
+            </div>
+        </div>`;
+        
+        if (i === itineraryData.length - 1) {
+            timeline.innerHTML += `<div class="day-total">Day ${dayCount} Total: ₹ ${dayTotal.toLocaleString("en-IN")}</div>`;
+        }
+    });
+}
+
+/* ------------------------
+   PRINT TRIP
+------------------------ */
+function preparePrint() {
+    p_tripName.innerText = "Trip Name: " + (tripName.value || "-");
+    p_destination.innerText = "Destination: " + (destination.value || "-");
+    p_start.innerText = "Start Date: " + (tripStart.value || "-");
+    p_end.innerText = "End Date: " + (tripEnd.value || "-");
+    window.print();
+}
+
+/* ------------------------
+   SAVE TRIP TO LOCALSTORAGE
+------------------------ */
+function saveTrip() {
+    if (!tripName.value) { alert("Enter Trip Name"); return; }
+
+    const tripObj = {
+        id: Date.now(), // unique ID
+        tripName: tripName.value,
+        destination: destination.value || "-",
+        start: tripStart.value,
+        end: tripEnd.value,
+        itinerary: itineraryData
+    };
+
+    trips.push(tripObj);
+    localStorage.setItem("trips", JSON.stringify(trips));
+    alert("Trip Saved Successfully!");
+    location.href = "index.html";
+}
+
+/* ------------------------
+   LOAD TRIP FOR EDITING
+------------------------ */
+function loadTrip() {
+    const idx = localStorage.getItem("currentTripIndex");
+    if (idx === null) return;
+
+    const t = trips[idx];
+    if (!t) return;
+
+    tripName.value = t.tripName;
+    destination.value = t.destination;
+    tripStart.value = t.start;
+    tripEnd.value = t.end;
+    itineraryData = t.itinerary || [];
+
+    calcDays();
+    renderTimeline();
+
+    if (location.hash === "#print") preparePrint();
+}
+
+/* ------------------------
+   INITIALIZE
+------------------------ */
+window.onload = () => {
+    loadTrip();
+};
+
+function exitTrip() {
+    location.href = "index.html";
+}
+
+</script>
+
+
+</body>
+</html>
